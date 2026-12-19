@@ -417,6 +417,17 @@
       padding-top: 4px;
       letter-spacing: 0.02em;
     }
+    .sig-name-above {
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: 0.02em;
+      padding-bottom: 4px;
+    }
+    .sig-underline {
+      border-top: 1.5px solid #0f172a;
+      height: 0;
+      margin: 0;
+    }
     .sig-nip { font-size: 11px; color: #64748b; margin-top: 3px; }
 
     @media print {
@@ -748,13 +759,17 @@
       return `<span>Rp</span><span class="rp-manual-space">${esc(num.toLocaleString("id-ID"))}</span>`;
     }
 
-    function sigBlock(label, name, nip, showManualLine = false) {
+    function sigBlock(label, name, nip, showManualLine = false, nameAboveLine = false) {
       return `
         <div class="sig-col">
           ${showManualLine ? `<div class="sig-manual-line" aria-hidden="true"></div>` : ""}
           <div class="sig-role">${label}</div>
           <div class="sig-space"></div>
-          <div class="sig-line">${esc(name || "\u00A0")}</div>
+          ${
+            nameAboveLine
+              ? `<div class="sig-name-above">${esc(name || "\u00A0")}</div><div class="sig-underline"></div>`
+              : `<div class="sig-line">${esc(name || "\u00A0")}</div>`
+          }
           ${nip ? `<div class="sig-nip">NIP. ${esc(nip)}</div>` : ""}
         </div>
       `;
@@ -843,8 +858,8 @@
       const purposeAttr = `data-purpose="${esc(purp)}"`;
       const sigs = `
         <div class="sig-grid-3">
-          ${sigBlock(`Mengetahui,<br/>Kepala ${esc(schoolName)}`, headmaster, "", false)}
-          ${sigBlock(`Dibayar oleh,<br/>Bendahara BOSP ${esc(schoolName)}`, treasurer, "", false)}
+          ${sigBlock(`Mengetahui,<br/>Kepala ${esc(schoolName)}`, headmaster, "", false, true)}
+          ${sigBlock(`Dibayar oleh,<br/>Bendahara BOSP ${esc(schoolName)}`, treasurer, "", false, true)}
           ${sigBlock(dateLabel, rec, "", true)}
         </div>
       `;
