@@ -468,27 +468,6 @@
         </button>
       </div>
     </div>
-
-    <!-- Panel Login Produksi (Firebase Auth) -->
-    <div id="authBar" class="no-print border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/90">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div id="authStatus" class="text-slate-600 dark:text-slate-300 font-medium">
-          Mode Produksi: Belum login
-        </div>
-        <div id="authLoggedOutControls" class="flex flex-wrap items-center gap-2">
-          <input id="authEmail" type="email" placeholder="Email admin/bendahara" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs" />
-          <input id="authPassword" type="password" placeholder="Password" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs" />
-          <button type="button" id="btnLogin" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-teal-700 dark:hover:bg-teal-600 text-white font-semibold transition">
-            Masuk
-          </button>
-        </div>
-        <div id="authLoggedInControls" class="hidden flex items-center gap-2">
-          <button type="button" id="btnLogout" class="px-3 py-1 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-800 font-semibold transition">
-            Keluar
-          </button>
-        </div>
-      </div>
-    </div>
   </header>
 
   <!-- Toast Message -->
@@ -586,12 +565,6 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
-      getAuth,
-      signInWithEmailAndPassword,
-      signOut,
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
       getFirestore,
       collection,
       doc,
@@ -614,14 +587,12 @@
 
     const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
     let db = null;
-    let auth = null;
-    let currentUser = null;
     let unsubscribeSchools = null;
+    let firestorePermissionDenied = false;
 
     if (isFirebaseConfigured) {
       const app = initializeApp(firebaseConfig);
       db = getFirestore(app);
-      auth = getAuth(app);
     }
 
     const STORAGE_KEY = "bosp_studio_schools_v2";
@@ -644,31 +615,25 @@
         el.textContent = "Mode Lokal (localStorage) • Isi firebaseConfig untuk simpan ke Firebase";
         return;
       }
-      el.textContent = currentUser
-        ? `Terhubung (Produksi) • ${currentUser.email}`
-        : "Mode Produksi • Silakan login untuk sinkron Firestore";
-    }
-
-    function updateAuthUI() {
-      const loggedOut = $("authLoggedOutControls");
-      const loggedIn = $("authLoggedInControls");
-      const status = $("authStatus");
-      if (!isFirebaseConfigured) {
-        status.textContent = "Firebase belum dikonfigurasi (mode lokal).";
-        loggedOut.classList.add("hidden");
-        loggedIn.classList.add("hidden");
+      if (firestorePermissionDenied) {
+        el.textContent = "Mode Lokal (Rules Firestore menolak) • Publish allow read, write: if true; di Console";
         return;
       }
-      if (currentUser) {
-        status.textContent = `Login sebagai: ${currentUser.email}`;
-        loggedOut.classList.add("hidden");
-        loggedIn.classList.remove("hidden");
-      } else {
-        status.textContent = "Mode Produksi: Belum login (data cloud terkunci)";
-        loggedOut.classList.remove("hidden");
-        loggedIn.classList.add("hidden");
+      el.textContent = "Terhubung ke Firebase Firestore • Multi-Sekolah";
+    }
+
+    function isPermissionError(err) {
+      return err?.code === "permission-denied" || /insufficient permissions/i.test(err?.message || "");
+    }
+
+    function markFirestoreDenied(msg) {
+      firestorePermissionDenied = true;
+      if (unsubscribeSchools) {
+        unsubscribeSchools();
+        unsubscribeSchools = null;
       }
       updateStatusText();
+      showToast(msg);
     }
 
     function showToast(msg) {
@@ -710,29 +675,31 @@
 
     async function upsertSchoolToDb(school) {
       saveLocalSchools();
-      if (!db || !currentUser) {
-        if (db && !currentUser) showToast("Tersimpan lokal. Login dulu untuk sinkron ke Firestore.");
-        return;
-      }
+      if (!db || firestorePermissionDenied) return;
       try {
         await setDoc(doc(db, COLLECTION_NAME, school.id), school, { merge: true });
       } catch (e) {
-        console.error(e);
-        showToast("Gagal simpan ke Firebase (cek Rules & login).");
+        if (isPermissionError(e)) {
+          markFirestoreDenied("Izin Firestore ditolak. Data disimpan ke localStorage; publish Rules di Console.");
+        } else {
+          console.error(e);
+          showToast("Gagal simpan ke Firebase (cek koneksi/Rules).");
+        }
       }
     }
 
     async function deleteSchoolFromDb(schoolId) {
       saveLocalSchools();
-      if (!db || !currentUser) {
-        if (db && !currentUser) showToast("Dihapus lokal. Login dulu untuk sinkron ke Firestore.");
-        return;
-      }
+      if (!db || firestorePermissionDenied) return;
       try {
         await deleteDoc(doc(db, COLLECTION_NAME, schoolId));
       } catch (e) {
-        console.error(e);
-        showToast("Gagal hapus di Firebase (cek Rules & login).");
+        if (isPermissionError(e)) {
+          markFirestoreDenied("Izin Firestore ditolak. Cek Rules di Console.");
+        } else {
+          console.error(e);
+          showToast("Gagal hapus di Firebase (cek koneksi/Rules).");
+        }
       }
     }
 
@@ -954,7 +921,7 @@
     }
 
     // Init
-    updateAuthUI();
+    updateStatusText();
     schools = loadLocalSchools();
     const savedActive = localStorage.getItem(ACTIVE_KEY);
     activeSchoolId = schools.some((s) => s.id === savedActive) ? savedActive : (schools[0]?.id || "");
@@ -969,7 +936,7 @@
         unsubscribeSchools();
         unsubscribeSchools = null;
       }
-      if (!db || !currentUser) return;
+      if (!db || firestorePermissionDenied) return;
       unsubscribeSchools = onSnapshot(
         collection(db, COLLECTION_NAME),
         (snap) => {
@@ -986,54 +953,19 @@
           applyActiveSchoolDefaults(false);
         },
         (err) => {
-          console.error(err);
-          showToast("Akses Firestore ditolak. Periksa Rules.");
+          if (isPermissionError(err)) {
+            markFirestoreDenied("Akses Firestore ditolak. Publish Rules koleksi schools di Firebase Console.");
+          } else {
+            console.error(err);
+            showToast("Gagal memuat Firestore. Menggunakan data lokal.");
+          }
         }
       );
     }
 
-    if (auth) {
-      onAuthStateChanged(auth, (user) => {
-        currentUser = user || null;
-        updateAuthUI();
-        if (currentUser) {
-          startFirestoreListener();
-        } else if (unsubscribeSchools) {
-          unsubscribeSchools();
-          unsubscribeSchools = null;
-        }
-      });
+    if (db) {
+      startFirestoreListener();
     }
-
-    // Auth Events
-    $("btnLogin")?.addEventListener("click", async () => {
-      if (!auth) return;
-      const email = $("authEmail").value.trim();
-      const pass = $("authPassword").value;
-      if (!email || !pass) {
-        showToast("Isi email dan password terlebih dahulu.");
-        return;
-      }
-      try {
-        await signInWithEmailAndPassword(auth, email, pass);
-        $("authPassword").value = "";
-        showToast("Berhasil masuk.");
-      } catch (e) {
-        console.error(e);
-        showToast("Login gagal. Periksa email/password.");
-      }
-    });
-
-    $("btnLogout")?.addEventListener("click", async () => {
-      if (!auth) return;
-      try {
-        await signOut(auth);
-        showToast("Berhasil keluar.");
-      } catch (e) {
-        console.error(e);
-        showToast("Gagal keluar.");
-      }
-    });
 
     // Events
     $("tabReceipt").addEventListener("click", () => setTab("receipt"));
