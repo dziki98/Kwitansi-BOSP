@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOSP Receipt Studio — Multi-Sekolah</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper-w: 210mm;
+      --ink: #0f172a;
+      --slate: #475569;
+      --line: #cbd5e1;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* ================= MODERN RECEIPT TEMPLATES (NO KOP SEKOLAH) ================= */
+    .paper-sheet {
+      width: var(--paper-w);
+      min-width: var(--paper-w);
+      background: #ffffff;
+      color: var(--ink);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14);
+      border-radius: 10px;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .kv-table {
+      display: grid;
+      grid-template-columns: 165px 14px 1fr;
+      row-gap: 6px;
+      column-gap: 6px;
+      font-size: 12.5px;
+      line-height: 1.35;
+      align-items: start;
+    }
+    .kv-label {
+      color: #475569;
+      font-weight: 500;
+      padding-top: 4px;
+    }
+    .kv-colon {
+      color: #475569;
+      text-align: center;
+      padding-top: 4px;
+    }
+    .kv-val {
+      color: #0f172a;
+      font-weight: 500;
+      min-height: 26px;
+      word-break: break-word;
+      border-bottom: 1.5px dotted #64748b;
+      padding: 4px 6px 5px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+    }
+    .kv-val-no {
+      width: 3cm;
+      max-width: 100%;
+    }
+    .kv-val-purpose {
+      min-height: 58px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 6px;
+      border-bottom: 0;
+      padding: 0;
+      align-self: start;
+      margin-top: 0;
+    }
+    .kv-val-purpose::before,
+    .kv-val-purpose::after {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-height: 26px;
+      border-bottom: 1.5px dotted #64748b;
+      padding: 4px 6px 5px;
+      box-sizing: border-box;
+    }
+    .kv-val-purpose::after {
+      content: attr(data-purpose);
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #0f172a;
+      font-weight: 500;
+    }
+    .kv-val-purpose::before {
+      content: "\00a0";
+    }
+
+    /* Ruang tulis tangan manual untuk nominal Rp */
+    .rp-manual-space {
+      display: inline-block;
+      min-width: 145px;
+      text-align: right;
+      letter-spacing: 0.04em;
+    }
+    .rp-manual-line {
+      flex: 1;
+      min-width: 150px;
+      border-bottom: 1.5px dashed #475569;
+      height: 22px;
+      margin-left: 12px;
+    }
+
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .sheet-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #64748b;
+    }
+    .sheet-title {
+      margin: 2px 0 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #0f172a;
+    }
+    .sheet-date {
+      font-size: 12px;
+      color: #475569;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* 1. Clean Double Line */
+    .tpl-ribbon {
+      border: 2px solid #0f172a;
+      border-radius: 0;
+      padding: 24px 28px;
+      background: #ffffff;
+    }
+    .tpl-ribbon .banner {
+      border-top: 2.5px solid #0f172a;
+      border-bottom: 3px double #0f172a;
+      padding: 12px 16px;
+      text-align: center;
+      margin-bottom: 22px;
+      background: #f8fafc;
+    }
+    .tpl-ribbon .banner h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #0f172a;
+    }
+    .tpl-ribbon .rp-pill {
+      margin: 20px 0 24px 185px;
+      display: inline-flex;
+      align-items: center;
+      border: 2px solid #0f172a;
+      background: #ffffff;
+      transform: skewX(-16deg);
+      padding: 10px 22px;
+      min-width: 300px;
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .tpl-ribbon .rp-pill > span {
+      transform: skewX(16deg);
+      display: inline-flex;
+      align-items: center;
+      width: 100%;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    /* 2. Minimalist Editorial */
+    .tpl-editorial {
+      padding: 28px 32px;
+      border-top: 8px solid var(--accent);
+      border-radius: 0;
+      background: #ffffff;
+    }
+    .tpl-editorial .sheet-head { border-bottom: 1px solid #e2e8f0; }
+    .tpl-editorial .amount-card {
+      background: var(--accent-soft);
+      border: 1px solid #99f6e4;
+      border-left: 5px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 20px 0 24px;
+    }
+    .tpl-editorial .amount-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #115e59;
+    }
+    .tpl-editorial .amount-val { font-size: 20px; font-weight: 800; color: #0f172a; }
+
+    /* 3. Split Accent */
+    .tpl-split { display: grid; grid-template-columns: 18px 1fr; border-radius: 0; }
+    .tpl-split .spine { background: linear-gradient(180deg, #0f766e 0%, #0f172a 100%); }
+    .tpl-split .content { padding: 14px 22px; }
+    .tpl-split .sheet-head { border-bottom: 1px solid #e2e8f0; }
+    .tpl-split .total-box {
+      margin: 12px 0 12px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      border: 1.5px solid #0f172a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+    }
+
+    /* 4. Card Grid Modern */
+    .tpl-ledger { padding: 24px 28px; border-radius: 0; }
+    .tpl-ledger .sheet-head { border-bottom: 2px solid #0f172a; }
+    .tpl-ledger .meta-card {
+      border: 1.5px solid #0f172a;
+      border-radius: 10px;
+      padding: 16px 18px;
+      background: #f8fafc;
+      margin: 14px 0 20px;
+    }
+    .tpl-ledger .amount-row {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1.5px dashed #94a3b8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 16px;
+    }
+
+    /* 5. Indigo Frame */
+    .tpl-indigo {
+      padding: 24px 28px;
+      border: 1px solid #cbd5e1;
+      box-shadow: inset 0 0 0 6px #eef2ff;
+      border-radius: 0;
+    }
+    .tpl-indigo .sheet-head { border-bottom: 2px solid #3730a3; }
+    .tpl-indigo .amount-box {
+      margin: 20px 0 22px;
+      padding: 12px 16px;
+      border: 1.5px solid #3730a3;
+      background: #eef2ff;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      color: #1e1b4b;
+    }
+
+    /* 6. Emerald Pill */
+    .tpl-emerald { padding: 22px 26px; border: 1.5px solid #047857; border-radius: 0; }
+    .tpl-emerald .pill-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 12px 16px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    .tpl-emerald .pill-title { font-size: 18px; font-weight: 800; color: #065f46; letter-spacing: 0.04em; }
+    .tpl-emerald .amount-box {
+      margin: 18px 0 20px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      background: #ecfdf5;
+      border: 1.5px solid #059669;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      color: #064e3b;
+    }
+
+    /* 7. Amber Accent */
+    .tpl-amber {
+      padding: 22px 26px;
+      border-left: 10px solid #d97706;
+      border-top: 1px solid #fde68a;
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      border-radius: 0;
+    }
+    .tpl-amber .sheet-head { border-bottom: 2px solid #d97706; }
+    .tpl-amber .amount-box {
+      margin: 18px 0 20px;
+      padding: 12px 16px;
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      color: #78350f;
+    }
+
+    /* 8. Mono Crisp */
+    .tpl-mono { padding: 22px 26px; border: 2px solid #0f172a; background: #ffffff; border-radius: 0; }
+    .tpl-mono .mono-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 3px double #0f172a;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .tpl-mono .mono-title { font-size: 20px; font-weight: 800; letter-spacing: 0.08em; }
+    .tpl-mono .amount-box {
+      margin: 18px 0 20px;
+      padding: 10px 14px;
+      border: 2px solid #0f172a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* 9. Rose Soft */
+    .tpl-rose { padding: 24px 28px; border-top: 6px solid #be123c; border-bottom: 6px solid #be123c; border-radius: 0; }
+    .tpl-rose .sheet-head { border-bottom: 1px solid #fecdd3; }
+    .tpl-rose .amount-box {
+      margin: 18px 0 20px;
+      padding: 12px 16px;
+      background: #fff1f2;
+      border: 1.5px solid #fda4af;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      color: #881337;
+    }
+
+    /* 10. Sky Border */
+    .tpl-sky { padding: 20px 24px; border: 2px solid #0284c7; border-radius: 0; }
+    .tpl-sky .sky-head {
+      background: #0369a1;
+      color: #ffffff;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tpl-sky .sky-title { font-size: 19px; font-weight: 800; letter-spacing: 0.06em; }
+    .tpl-sky .amount-box {
+      margin: 18px 0 20px;
+      padding: 12px 16px;
+      background: #f0f9ff;
+      border: 1.5px solid #0284c7;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      color: #0c4a6e;
+    }
+
+    .paper-sheet .sig-grid-3 {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 24px !important;
+      text-align: center;
+      font-size: 12px;
+      margin-top: 12px;
+      align-items: stretch;
+    }
+    .paper-sheet .sig-col {
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+      min-width: 0;
+    }
+    .sig-role { color: #334155; line-height: 1.35; min-height: 30px; }
+    .sig-manual-line {
+      width: 85%;
+      margin: 0 auto 4px;
+      border-bottom: 1.5px dotted #475569;
+      height: 12px;
+    }
+    .sig-space { flex: 1 1 auto; min-height: 44px; }
+    .sig-line {
+      font-weight: 700;
+      color: #0f172a;
+      border-top: 1.5px solid #0f172a;
+      padding-top: 4px;
+      letter-spacing: 0.02em;
+    }
+    .sig-nip { font-size: 11px; color: #64748b; margin-top: 3px; }
+
+    @media print {
+      @page { size: A4 portrait; margin: 5mm 10mm 12mm; }
+      body { background: #ffffff !important; }
+      .no-print { display: none !important; }
+      .print-stage { padding: 0 !important; overflow: visible !important; }
+      .paper-sheet {
+        width: 100% !important;
+        min-width: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        margin-top: 0 !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+    }
+    body.printing-mode > header,
+    body.printing-mode > main > section > .no-print,
+    body.printing-mode #toast { display: none !important; }
+    body.printing-mode .print-stage { padding: 0 !important; overflow: visible !important; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+  <!-- Top Bar -->
+  <header class="no-print sticky top-0 z-20 backdrop-blur bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-teal-700 text-white flex items-center justify-center font-extrabold text-sm shadow-sm">
+          BOSP
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">Kwitansi Studio</h1>
+          <p id="dbStatusText" class="text-xs text-slate-500 dark:text-slate-400">Mode Lokal (localStorage) • Siap dihubungkan ke Firebase</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+          <button type="button" id="tabReceipt" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-700 shadow-sm transition">
+            Kwitansi
+          </button>
+          <button type="button" id="tabSchools" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
+            Profil Sekolah
+          </button>
+        </div>
+        <button type="button" id="btnPrint" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          Cetak / PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Panel Login Produksi (Firebase Auth) -->
+    <div id="authBar" class="no-print border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/90">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div id="authStatus" class="text-slate-600 dark:text-slate-300 font-medium">
+          Mode Produksi: Belum login
+        </div>
+        <div id="authLoggedOutControls" class="flex flex-wrap items-center gap-2">
+          <input id="authEmail" type="email" placeholder="Email admin/bendahara" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs" />
+          <input id="authPassword" type="password" placeholder="Password" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs" />
+          <button type="button" id="btnLogin" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-teal-700 dark:hover:bg-teal-600 text-white font-semibold transition">
+            Masuk
+          </button>
+        </div>
+        <div id="authLoggedInControls" class="hidden flex items-center gap-2">
+          <button type="button" id="btnLogout" class="px-3 py-1 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-800 font-semibold transition">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Message -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- TAB 1: KWITANSI -->
+    <section id="panelReceipt" class="space-y-6">
+      <div class="no-print bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label for="activeSchoolSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Sekolah Aktif
+            </label>
+            <select id="activeSchoolSelect" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"></select>
+          </div>
+
+          <div>
+            <label for="templateSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Format Kwitansi
+            </label>
+            <select id="templateSelect" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <option value="ribbon">1. Clean Double Line</option>
+              <option value="editorial">2. Minimalist Editorial</option>
+              <option value="split">3. Split Accent</option>
+              <option value="ledger">4. Card Grid Modern</option>
+              <option value="indigo">5. Indigo Frame</option>
+              <option value="emerald">6. Emerald Pill</option>
+              <option value="amber">7. Amber Accent</option>
+              <option value="mono">8. Mono Crisp</option>
+              <option value="rose">9. Rose Soft</option>
+              <option value="sky">10. Sky Border</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Preview Canvas -->
+      <div class="print-stage flex justify-center overflow-x-auto pb-8">
+        <div id="preview" role="region" aria-label="Pratinjau Kwitansi"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PROFIL SEKOLAH -->
+    <section id="panelSchools" class="no-print hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Daftar Sekolah -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold">Daftar Sekolah</h2>
+            <button type="button" id="btnNewSchool" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition">
+              + Tambah
+            </button>
+          </div>
+          <div id="schoolList" class="space-y-2"></div>
+        </div>
+
+        <!-- Form Edit Profil Sekolah -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-bold">Edit Profil Sekolah</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Otomatis tersinkron ke Firestore jika Firebase aktif, atau localStorage.</p>
+            </div>
+            <button type="button" id="btnDeleteSchool" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-300 dark:hover:bg-rose-950/50 text-xs font-semibold transition">
+              Hapus
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label for="pfName" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nama Sekolah</label>
+              <input id="pfName" placeholder="Kosongkan atau isi nama sekolah" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label for="pfHeadmaster" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Kepala Sekolah</label>
+              <input id="pfHeadmaster" placeholder="Nama kepala sekolah" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label for="pfTreasurer" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Bendahara BOSP</label>
+              <input id="pfTreasurer" placeholder="Nama bendahara BOSP" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="btnSaveSchool" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition">
+              Simpan Profil Sekolah
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ================= KONFIGURASI FIREBASE =================
+    // Ganti nilai di bawah ini dengan config dari Firebase Console -> Project Settings -> Your apps.
+    const firebaseConfig = {
+      apiKey: "AIzaSyCfoBnwZoURNycQd2DHvkVn5oh8wPyIWNI",
+      authDomain: "kwitansi-bosp-8bf2e.firebaseapp.com",
+      projectId: "kwitansi-bosp-8bf2e",
+      storageBucket: "kwitansi-bosp-8bf2e.firebasestorage.app",
+      messagingSenderId: "980122198498",
+      appId: "1:980122198498:web:d64354973e0e0b3f4499bb",
+      measurementId: "G-SFT8Y6VREH"
+    };
+
+    const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let unsubscribeSchools = null;
+
+    if (isFirebaseConfigured) {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      auth = getAuth(app);
+    }
+
+    const STORAGE_KEY = "bosp_studio_schools_v2";
+    const ACTIVE_KEY = "bosp_studio_active_school_v2";
+    const COLLECTION_NAME = "schools";
+
+    // Data awal dikosongkan
+    const SEED_SCHOOLS = [];
+
+    const $ = (id) => document.getElementById(id);
+
+    let schools = [];
+    let activeSchoolId = "";
+    let editingSchoolId = "";
+
+    function updateStatusText() {
+      const el = $("dbStatusText");
+      if (!el) return;
+      if (!isFirebaseConfigured) {
+        el.textContent = "Mode Lokal (localStorage) • Isi firebaseConfig untuk simpan ke Firebase";
+        return;
+      }
+      el.textContent = currentUser
+        ? `Terhubung (Produksi) • ${currentUser.email}`
+        : "Mode Produksi • Silakan login untuk sinkron Firestore";
+    }
+
+    function updateAuthUI() {
+      const loggedOut = $("authLoggedOutControls");
+      const loggedIn = $("authLoggedInControls");
+      const status = $("authStatus");
+      if (!isFirebaseConfigured) {
+        status.textContent = "Firebase belum dikonfigurasi (mode lokal).";
+        loggedOut.classList.add("hidden");
+        loggedIn.classList.add("hidden");
+        return;
+      }
+      if (currentUser) {
+        status.textContent = `Login sebagai: ${currentUser.email}`;
+        loggedOut.classList.add("hidden");
+        loggedIn.classList.remove("hidden");
+      } else {
+        status.textContent = "Mode Produksi: Belum login (data cloud terkunci)";
+        loggedOut.classList.remove("hidden");
+        loggedIn.classList.add("hidden");
+      }
+      updateStatusText();
+    }
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 2400);
+    }
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function loadLocalSchools() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [...SEED_SCHOOLS];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [...SEED_SCHOOLS];
+      } catch (e) {
+        console.error(e);
+        return [...SEED_SCHOOLS];
+      }
+    }
+
+    function saveLocalSchools() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(schools));
+        localStorage.setItem(ACTIVE_KEY, activeSchoolId);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function upsertSchoolToDb(school) {
+      saveLocalSchools();
+      if (!db || !currentUser) {
+        if (db && !currentUser) showToast("Tersimpan lokal. Login dulu untuk sinkron ke Firestore.");
+        return;
+      }
+      try {
+        await setDoc(doc(db, COLLECTION_NAME, school.id), school, { merge: true });
+      } catch (e) {
+        console.error(e);
+        showToast("Gagal simpan ke Firebase (cek Rules & login).");
+      }
+    }
+
+    async function deleteSchoolFromDb(schoolId) {
+      saveLocalSchools();
+      if (!db || !currentUser) {
+        if (db && !currentUser) showToast("Dihapus lokal. Login dulu untuk sinkron ke Firestore.");
+        return;
+      }
+      try {
+        await deleteDoc(doc(db, COLLECTION_NAME, schoolId));
+      } catch (e) {
+        console.error(e);
+        showToast("Gagal hapus di Firebase (cek Rules & login).");
+      }
+    }
+
+    function getActiveSchool() {
+      return schools.find((s) => s.id === activeSchoolId) || schools[0] || null;
+    }
+
+    function terbilang(n) {
+      const num = Math.max(0, Math.floor(Number(n) || 0));
+      if (num === 0) return "";
+      const satuan = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
+      const baca = (x) => {
+        x = Math.floor(x);
+        if (x < 12) return satuan[x];
+        if (x < 20) return baca(x - 10) + " Belas";
+        if (x < 100) return baca(x / 10) + " Puluh " + baca(x % 10);
+        if (x < 200) return "Seratus " + baca(x - 100);
+        if (x < 1000) return baca(x / 100) + " Ratus " + baca(x % 100);
+        if (x < 2000) return "Seribu " + baca(x - 1000);
+        if (x < 1000000) return baca(x / 1000) + " Ribu " + baca(x % 1000);
+        if (x < 1000000000) return baca(x / 1000000) + " Juta " + baca(x % 1000000);
+        return baca(x / 1000000000) + " Miliar " + baca(x % 1000000000);
+      };
+      return baca(num).replace(/\s+/g, " ").trim() + " Rupiah";
+    }
+
+    function renderRpContent(amount) {
+      const num = Math.max(0, Math.round(Number(amount) || 0));
+      if (num === 0) {
+        return `<span>Rp</span><span class="rp-manual-line" aria-hidden="true"></span>`;
+      }
+      return `<span>Rp</span><span class="rp-manual-space">${esc(num.toLocaleString("id-ID"))}</span>`;
+    }
+
+    function sigBlock(label, name, nip, showManualLine = false) {
+      return `
+        <div class="sig-col">
+          ${showManualLine ? `<div class="sig-manual-line" aria-hidden="true"></div>` : ""}
+          <div class="sig-role">${label}</div>
+          <div class="sig-space"></div>
+          <div class="sig-line">${esc(name || "\u00A0")}</div>
+          ${nip ? `<div class="sig-nip">NIP. ${esc(nip)}</div>` : ""}
+        </div>
+      `;
+    }
+
+    function renderSchoolSelects() {
+      const sel = $("activeSchoolSelect");
+      if (!schools.length) {
+        sel.innerHTML = `<option value="">(Belum ada sekolah — klik + Tambah)</option>`;
+      } else {
+        sel.innerHTML = schools
+          .map((s) => `<option value="${esc(s.id)}" ${s.id === activeSchoolId ? "selected" : ""}>${esc(s.name || "Tanpa Nama")}</option>`)
+          .join("");
+      }
+
+      const list = $("schoolList");
+      if (!schools.length) {
+        list.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400">Data masih kosong. Klik <strong>+ Tambah</strong> untuk membuat profil sekolah.</p>`;
+        return;
+      }
+
+      list.innerHTML = schools
+        .map((s) => {
+          const isSelected = s.id === editingSchoolId;
+          return `
+            <button type="button" data-edit-school="${esc(s.id)}" class="w-full text-left p-3 rounded-xl border transition ${
+              isSelected
+                ? "border-teal-600 bg-teal-50/70 dark:bg-teal-950/40"
+                : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+            }">
+              <div class="font-semibold text-sm">${esc(s.name || "Tanpa Nama")}</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">${esc(s.treasurer || "Bendahara belum diisi")}</div>
+            </button>
+          `;
+        })
+        .join("");
+
+      list.querySelectorAll("[data-edit-school]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          loadSchoolIntoForm(btn.getAttribute("data-edit-school"));
+        });
+      });
+    }
+
+    function loadSchoolIntoForm(id) {
+      const s = schools.find((item) => item.id === id);
+      if (!s) {
+        editingSchoolId = "";
+        $("pfName").value = "";
+        $("pfHeadmaster").value = "";
+        $("pfTreasurer").value = "";
+        renderSchoolSelects();
+        return;
+      }
+      editingSchoolId = s.id;
+      $("pfName").value = s.name || "";
+      $("pfHeadmaster").value = s.headmaster || "";
+      $("pfTreasurer").value = s.treasurer || "";
+      renderSchoolSelects();
+    }
+
+    function applyActiveSchoolDefaults(syncTemplate = true) {
+      const s = getActiveSchool();
+      if (s && syncTemplate && s.defaultTemplate) {
+        $("templateSelect").value = s.defaultTemplate;
+      }
+      renderPreview();
+    }
+
+    function renderPreview() {
+      const s = getActiveSchool();
+      const schoolName = (s?.name || "").trim();
+      const headmaster = s?.headmaster || "";
+      const treasurer = s?.treasurer || "";
+
+      const tpl = $("templateSelect").value;
+      const no = "";
+      const dateText = "";
+      const from = schoolName ? `Bendahara BOSP ${schoolName}` : "Bendahara BOSP ";
+      const words = terbilang(0);
+      const rec = "";
+      const purp = "";
+
+      const dateLabel = dateText ? `${esc(dateText)}<br/>Diterima Oleh,` : "Diterima Oleh,";
+      const rpFieldHtml = renderRpContent(0);
+      const purposeAttr = `data-purpose="${esc(purp)}"`;
+      const sigs = `
+        <div class="sig-grid-3">
+          ${sigBlock(`Mengetahui,<br/>Kepala ${esc(schoolName)}`, headmaster, "", false)}
+          ${sigBlock(`Dibayar oleh,<br/>Bendahara BOSP ${esc(schoolName)}`, treasurer, "", false)}
+          ${sigBlock(dateLabel, rec, "", true)}
+        </div>
+      `;
+
+      const kvRows = `
+        <div class="kv-table">
+          <div class="kv-label">No. Bukti</div><div class="kv-colon">:</div><div class="kv-val kv-val-no">${esc(no)}</div>
+          <div class="kv-label">Telah diterima dari</div><div class="kv-colon">:</div><div class="kv-val">${esc(from)}</div>
+          <div class="kv-label">Uang Sebanyak</div><div class="kv-colon">:</div><div class="kv-val" style="font-weight:700">${esc(words)}</div>
+          <div class="kv-label">Guna Membayar</div><div class="kv-colon">:</div><div class="kv-val kv-val-purpose" ${purposeAttr}></div>
+        </div>
+      `;
+
+      let html = "";
+      if (tpl === "ribbon") {
+        html = `<div class="paper-sheet tpl-ribbon"><div class="banner"><h2>KWITANSI PEMBAYARAN</h2></div>${kvRows}<div class="rp-pill"><span>${rpFieldHtml}</span></div>${sigs}</div>`;
+      } else if (tpl === "editorial") {
+        html = `<div class="paper-sheet tpl-editorial"><div class="sheet-head"><div><h2 class="sheet-title">KWITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="amount-card"><span class="amount-label">Jumlah Pembayaran</span><span class="amount-val" style="display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
+      } else if (tpl === "split") {
+        html = `<div class="paper-sheet tpl-split"><div class="spine" aria-hidden="true"></div><div class="content"><div class="sheet-head"><div><h2 class="sheet-title">KWITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="total-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Total</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div></div>`;
+      } else if (tpl === "ledger") {
+        html = `<div class="paper-sheet tpl-ledger"><div class="sheet-head"><div><h2 class="sheet-title">KWITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div><div class="meta-card">${kvRows}<div class="amount-row"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Jumlah</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div></div>${sigs}</div>`;
+      } else if (tpl === "indigo") {
+        html = `<div class="paper-sheet tpl-indigo"><div class="sheet-head"><div><h2 class="sheet-title">KWITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Total Pembayaran</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
+      } else if (tpl === "emerald") {
+        html = `<div class="paper-sheet tpl-emerald"><div class="pill-head"><span class="pill-title">KWITANSI PEMBAYARAN</span></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Jumlah</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
+      } else if (tpl === "amber") {
+        html = `<div class="paper-sheet tpl-amber"><div class="sheet-head"><div><h2 class="sheet-title">KWITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Nominal</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
+      } else if (tpl === "mono") {
+        html = `<div class="paper-sheet tpl-mono"><div class="mono-bar"><span class="mono-title">KWITANSI PEMBAYARAN</span></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Jumlah</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
+      } else if (tpl === "rose") {
+        html = `<div class="paper-sheet tpl-rose"><div class="sheet-head"><div><h2 class="sheet-title">KWITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Total</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
+      } else {
+        html = `<div class="paper-sheet tpl-sky"><div class="sky-head"><span class="sky-title">KWITANSI PEMBAYARAN</span></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Nominal</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
+      }
+
+      $("preview").innerHTML = html;
+    }
+
+    function setTab(tab) {
+      const isReceipt = tab === "receipt";
+      $("panelReceipt").classList.toggle("hidden", !isReceipt);
+      $("panelSchools").classList.toggle("hidden", isReceipt);
+
+      $("tabReceipt").className = isReceipt
+        ? "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-700 shadow-sm transition"
+        : "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition";
+      $("tabSchools").className = !isReceipt
+        ? "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-700 shadow-sm transition"
+        : "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition";
+    }
+
+    function openPrintableTab() {
+      const sheetHtml = $("preview").innerHTML;
+      const styles = Array.from(document.querySelectorAll("style")).map((s) => s.textContent).join("\n");
+      const docHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"/><title>Cetak Kwitansi BOSP</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>${styles}body{margin:0;padding:5mm 10mm 12mm;background:#fff}.paper-sheet{width:100%!important;min-width:0!important;box-shadow:none!important;margin-top:0!important}.print-bar{position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:99}.print-bar button{padding:8px 14px;border:0;border-radius:8px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer}@media print{.print-bar{display:none!important}body{padding:0}}</style></head><body><div class="print-bar"><button onclick="window.print()">Cetak / PDF</button></div>${sheetHtml}<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),250));<\/script></body></html>`;
+      try {
+        const blob = new Blob([docHtml], { type: "text/html" });
+        const url = URL.createObjectURL(blob);
+        const win = window.open(url, "_blank", "noopener,noreferrer");
+        if (!win) showToast("Popup diblokir. Gunakan Ctrl+P / Cmd+P untuk cetak.");
+        setTimeout(() => URL.revokeObjectURL(url), 15000);
+      } catch (err) {
+        console.error(err);
+        showToast("Gagal membuka jendela cetak.");
+      }
+    }
+
+    function triggerPrint() {
+      setTab("receipt");
+      renderPreview();
+      document.body.classList.add("printing-mode");
+      const cleanup = () => document.body.classList.remove("printing-mode");
+      window.addEventListener("afterprint", cleanup, { once: true });
+      if (window.self !== window.top) {
+        cleanup();
+        openPrintableTab();
+        return;
+      }
+      try {
+        window.print();
+        setTimeout(cleanup, 1200);
+      } catch (e) {
+        console.error(e);
+        cleanup();
+        openPrintableTab();
+      }
+    }
+
+    // Init
+    updateAuthUI();
+    schools = loadLocalSchools();
+    const savedActive = localStorage.getItem(ACTIVE_KEY);
+    activeSchoolId = schools.some((s) => s.id === savedActive) ? savedActive : (schools[0]?.id || "");
+    editingSchoolId = activeSchoolId;
+
+    renderSchoolSelects();
+    loadSchoolIntoForm(editingSchoolId);
+    applyActiveSchoolDefaults(true);
+
+    function startFirestoreListener() {
+      if (unsubscribeSchools) {
+        unsubscribeSchools();
+        unsubscribeSchools = null;
+      }
+      if (!db || !currentUser) return;
+      unsubscribeSchools = onSnapshot(
+        collection(db, COLLECTION_NAME),
+        (snap) => {
+          schools = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          if (!schools.some((s) => s.id === activeSchoolId)) {
+            activeSchoolId = schools[0]?.id || "";
+          }
+          if (!schools.some((s) => s.id === editingSchoolId)) {
+            editingSchoolId = activeSchoolId;
+          }
+          saveLocalSchools();
+          renderSchoolSelects();
+          loadSchoolIntoForm(editingSchoolId);
+          applyActiveSchoolDefaults(false);
+        },
+        (err) => {
+          console.error(err);
+          showToast("Akses Firestore ditolak. Periksa Rules.");
+        }
+      );
+    }
+
+    if (auth) {
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user || null;
+        updateAuthUI();
+        if (currentUser) {
+          startFirestoreListener();
+        } else if (unsubscribeSchools) {
+          unsubscribeSchools();
+          unsubscribeSchools = null;
+        }
+      });
+    }
+
+    // Auth Events
+    $("btnLogin")?.addEventListener("click", async () => {
+      if (!auth) return;
+      const email = $("authEmail").value.trim();
+      const pass = $("authPassword").value;
+      if (!email || !pass) {
+        showToast("Isi email dan password terlebih dahulu.");
+        return;
+      }
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        $("authPassword").value = "";
+        showToast("Berhasil masuk.");
+      } catch (e) {
+        console.error(e);
+        showToast("Login gagal. Periksa email/password.");
+      }
+    });
+
+    $("btnLogout")?.addEventListener("click", async () => {
+      if (!auth) return;
+      try {
+        await signOut(auth);
+        showToast("Berhasil keluar.");
+      } catch (e) {
+        console.error(e);
+        showToast("Gagal keluar.");
+      }
+    });
+
+    // Events
+    $("tabReceipt").addEventListener("click", () => setTab("receipt"));
+    $("tabSchools").addEventListener("click", () => setTab("schools"));
+    $("btnPrint").addEventListener("click", triggerPrint);
+
+    $("btnNewSchool").addEventListener("click", async () => {
+      const id = "sekolah_" + Date.now().toString(36);
+      const item = {
+        id,
+        name: "",
+        headmaster: "",
+        treasurer: "",
+        defaultTemplate: $("templateSelect").value || "ribbon"
+      };
+      schools.push(item);
+      activeSchoolId = id;
+      editingSchoolId = id;
+      await upsertSchoolToDb(item);
+      renderSchoolSelects();
+      loadSchoolIntoForm(id);
+      renderPreview();
+      showToast("Profil kosong ditambahkan.");
+    });
+
+    $("btnSaveSchool").addEventListener("click", async () => {
+      if (!editingSchoolId) return;
+      const idx = schools.findIndex((s) => s.id === editingSchoolId);
+      if (idx === -1) return;
+      const updated = {
+        ...schools[idx],
+        id: editingSchoolId,
+        name: $("pfName").value.trim(),
+        headmaster: $("pfHeadmaster").value.trim(),
+        treasurer: $("pfTreasurer").value.trim(),
+        defaultTemplate: $("templateSelect").value || schools[idx].defaultTemplate || "ribbon"
+      };
+      schools[idx] = updated;
+      activeSchoolId = editingSchoolId;
+      await upsertSchoolToDb(updated);
+      renderSchoolSelects();
+      renderPreview();
+      showToast(db ? "Tersimpan ke Firebase Firestore." : "Tersimpan di localStorage.");
+    });
+
+    $("btnDeleteSchool").addEventListener("click", async () => {
+      if (!editingSchoolId) return;
+      const targetId = editingSchoolId;
+      schools = schools.filter((s) => s.id !== targetId);
+      activeSchoolId = schools[0]?.id || "";
+      editingSchoolId = activeSchoolId;
+      await deleteSchoolFromDb(targetId);
+      renderSchoolSelects();
+      loadSchoolIntoForm(editingSchoolId);
+      renderPreview();
+      showToast("Profil sekolah dihapus.");
+    });
+
+    $("activeSchoolSelect").addEventListener("change", (e) => {
+      activeSchoolId = e.target.value;
+      editingSchoolId = activeSchoolId;
+      saveLocalSchools();
+      loadSchoolIntoForm(editingSchoolId);
+      applyActiveSchoolDefaults(true);
+    });
+
+    $("templateSelect").addEventListener("change", renderPreview);
+  </script>
+</body>
+</html>
