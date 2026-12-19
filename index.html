@@ -1006,18 +1006,45 @@
     });
 
     $("btnSaveSchool").addEventListener("click", async () => {
-      if (!editingSchoolId) return;
+      const name = $("pfName").value.trim();
+      const headmaster = $("pfHeadmaster").value.trim();
+      const treasurer = $("pfTreasurer").value.trim();
+      const defaultTemplate = $("templateSelect").value || "ribbon";
+
+      if (!editingSchoolId) {
+        if (!name && !headmaster && !treasurer) {
+          showToast("Isi minimal salah satu kolom profil sekolah terlebih dahulu.");
+          return;
+        }
+        const id = "sekolah_" + Date.now().toString(36);
+        const created = { id, name, headmaster, treasurer, defaultTemplate };
+        schools.push(created);
+        activeSchoolId = id;
+        editingSchoolId = id;
+        await upsertSchoolToDb(created);
+        renderSchoolSelects();
+        loadSchoolIntoForm(id);
+        renderPreview();
+        showToast(db ? "Profil sekolah baru tersimpan ke Firebase Firestore." : "Profil sekolah baru tersimpan di localStorage.");
+        return;
+      }
+
       const idx = schools.findIndex((s) => s.id === editingSchoolId);
-      if (idx === -1) return;
       const updated = {
-        ...schools[idx],
+        ...(idx !== -1 ? schools[idx] : {}),
         id: editingSchoolId,
-        name: $("pfName").value.trim(),
-        headmaster: $("pfHeadmaster").value.trim(),
-        treasurer: $("pfTreasurer").value.trim(),
-        defaultTemplate: $("templateSelect").value || schools[idx].defaultTemplate || "ribbon"
+        name,
+        headmaster,
+        treasurer,
+        defaultTemplate: idx !== -1 ? (schools[idx].defaultTemplate || defaultTemplate) : defaultTemplate
       };
-      schools[idx] = updated;
+
+      if (idx === -1) {
+        schools.push(updated);
+      } else {
+        schools[idx] = updated;
+      }
+
       activeSchoolId = editingSchoolId;
       await upsertSchoolToDb(updated);
       renderSchoolSelects();
