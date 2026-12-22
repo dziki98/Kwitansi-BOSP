@@ -70,42 +70,19 @@
       max-width: 100%;
     }
     .kv-val-purpose {
-      min-height: 58px;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      gap: 6px;
-      border-bottom: 0;
-      padding: 0;
-      align-self: start;
-      margin-top: 0;
-    }
-    .kv-val-purpose::before,
-    .kv-val-purpose::after {
-      display: flex;
-      align-items: center;
-      width: 100%;
       min-height: 26px;
-      border-bottom: 1.5px dotted #64748b;
-      padding: 4px 6px 5px;
-      box-sizing: border-box;
-    }
-    .kv-val-purpose::after {
-      content: attr(data-purpose);
+      align-self: start;
       white-space: pre-wrap;
-      word-break: break-word;
-      color: #0f172a;
-      font-weight: 500;
-    }
-    .kv-val-purpose::before {
-      content: "\00a0";
     }
     .kv-val-purpose-empty {
       min-height: 0;
+      border-bottom: 0;
+      padding: 0;
     }
-    .kv-val-purpose-empty::before,
-    .kv-val-purpose-empty::after {
-      display: none;
+    .sig-date {
+      font-size: 11px;
+      color: #334155;
+      margin-bottom: 4px;
     }
 
     /* Ruang tulis tangan manual untuk nominal Rp */
@@ -524,7 +501,14 @@
           </div>
           <div>
             <label for="receiptDate" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Tanggal Diterima (opsional)</label>
-            <input id="receiptDate" type="date" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            <div class="flex gap-2">
+              <input id="receiptDate" type="date" class="min-w-0 flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              <button type="button" id="clearReceiptDate" class="shrink-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-700" title="Kosongkan tanggal">Hapus</button>
+            </div>
+          </div>
+          <div>
+            <label for="receiptPlace" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Tempat (opsional)</label>
+            <input id="receiptPlace" type="text" placeholder="Contoh: Jakarta" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
           </div>
           <div>
             <label for="activeSchoolSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
@@ -782,12 +766,13 @@
       return `<span>Rp</span><span class="rp-manual-space">${esc(num.toLocaleString("id-ID"))}</span>`;
     }
 
-    function sigBlock(label, name, nip, showManualLine = false, nameAboveLine = false) {
+    function sigBlock(label, name, nip, showManualLine = false, nameAboveLine = false, textAboveLine = "") {
       return `
         <div class="sig-col">
           ${showManualLine ? `<div class="sig-manual-line" aria-hidden="true"></div>` : ""}
           <div class="sig-role">${label}</div>
           <div class="sig-space"></div>
+          ${textAboveLine ? `<div class="sig-date">${esc(textAboveLine)}</div>` : ""}
           ${
             nameAboveLine
               ? `<div class="sig-name-above">${esc(name || "\u00A0")}</div><div class="sig-underline"></div>`
@@ -875,19 +860,20 @@
       const dateText = dateValue
         ? new Date(`${dateValue}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
         : "";
+      const place = $("receiptPlace").value.trim();
+      const receivedPlaceDate = [place, dateText].filter(Boolean).join(", ");
       const from = schoolName ? `Bendahara BOSP ${schoolName}` : "Bendahara BOSP ";
       const words = amount > 0 ? terbilang(amount) : "";
       const rec = "";
       const purp = $("receiptPurpose").value.trim();
 
-      const dateLabel = dateText ? `${esc(dateText)}<br/>Diterima Oleh,` : "Diterima Oleh,";
+      const dateLabel = "Diterima Oleh,";
       const rpFieldHtml = amount > 0 ? renderRpContent(amount) : "";
-      const purposeAttr = `data-purpose="${esc(purp)}"`;
       const sigs = `
         <div class="sig-grid-3">
           ${sigBlock(`Mengetahui,<br/>Kepala ${esc(schoolName)}`, headmaster, "", false, true)}
           ${sigBlock(`Dibayar oleh,<br/>Bendahara BOSP ${esc(schoolName)}`, treasurer, "", false, true)}
-          ${sigBlock(dateLabel, rec, "", true, true)}
+          ${sigBlock(dateLabel, rec, "", true, true, receivedPlaceDate)}
         </div>
       `;
 
@@ -896,7 +882,7 @@
           <div class="kv-label">No. Bukti</div><div class="kv-colon">:</div><div class="kv-val kv-val-no">${esc(no)}</div>
           <div class="kv-label">Telah diterima dari</div><div class="kv-colon">:</div><div class="kv-val">${esc(from)}</div>
           <div class="kv-label">Uang Sebanyak</div><div class="kv-colon">:</div><div class="kv-val" style="font-weight:700">${esc(words)}</div>
-          <div class="kv-label">Guna Membayar</div><div class="kv-colon">:</div><div class="kv-val kv-val-purpose ${purp ? "" : "kv-val-purpose-empty"}" ${purposeAttr}></div>
+          <div class="kv-label">Guna Membayar</div><div class="kv-colon">:</div><div class="kv-val kv-val-purpose ${purp ? "" : "kv-val-purpose-empty"}">${esc(purp)}</div>
         </div>
       `;
 
@@ -1119,6 +1105,11 @@
     $("receiptAmount").addEventListener("input", renderPreview);
     $("receiptPurpose").addEventListener("input", renderPreview);
     $("receiptDate").addEventListener("input", renderPreview);
+    $("receiptPlace").addEventListener("input", renderPreview);
+    $("clearReceiptDate").addEventListener("click", () => {
+      $("receiptDate").value = "";
+      renderPreview();
+    });
   </script>
 </body>
 </html>
