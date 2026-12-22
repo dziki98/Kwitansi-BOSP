@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kwitansi BOSP</title>
+  <title>Kuitansi BOSP</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%230f766e%22/%3E%3Cpath d=%22M20 16h24v32l-4-3-4 3-4-3-4 3-4-3-4 3z%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M26 25h12M26 32h8%22 stroke=%22%23fff%22 stroke-width=%222.5%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -99,6 +99,13 @@
     }
     .kv-val-purpose::before {
       content: "\00a0";
+    }
+    .kv-val-purpose-empty {
+      min-height: 0;
+    }
+    .kv-val-purpose-empty::before,
+    .kv-val-purpose-empty::after {
+      display: none;
     }
 
     /* Ruang tulis tangan manual untuk nominal Rp */
@@ -478,7 +485,7 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight">Kwitansi BOSP</h1>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">Kuitansi BOSP</h1>
           <p id="dbStatusText" class="text-xs text-slate-500 dark:text-slate-400">Mode Lokal (localStorage) • Siap dihubungkan ke Firebase</p>
         </div>
       </div>
@@ -486,7 +493,7 @@
       <div class="flex items-center gap-2">
         <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
           <button type="button" id="tabReceipt" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-700 shadow-sm transition">
-            Kwitansi
+            Kuitansi
           </button>
           <button type="button" id="tabSchools" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
             Profil Sekolah
@@ -503,10 +510,22 @@
   <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg"></div>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <!-- TAB 1: KWITANSI -->
+    <!-- TAB 1: KUITANSI -->
     <section id="panelReceipt" class="space-y-6">
       <div class="no-print bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label for="receiptAmount" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Jumlah Uang (opsional)</label>
+            <input id="receiptAmount" type="number" min="0" step="1" inputmode="numeric" placeholder="Kosongkan jika tidak diisi" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label for="receiptPurpose" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Guna Membayar (opsional)</label>
+            <input id="receiptPurpose" type="text" placeholder="Kosongkan jika tidak diisi" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label for="receiptDate" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Tanggal Diterima (opsional)</label>
+            <input id="receiptDate" type="date" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
           <div>
             <label for="activeSchoolSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
               Sekolah Aktif
@@ -516,7 +535,7 @@
 
           <div>
             <label for="templateSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              Format Kwitansi
+              Format Kuitansi
             </label>
             <select id="templateSelect" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600">
               <option value="ribbon">1. Clean Double Line</option>
@@ -536,7 +555,7 @@
 
       <!-- Preview Canvas -->
       <div class="print-stage flex justify-center overflow-x-auto pb-8">
-        <div id="preview" role="region" aria-label="Pratinjau Kwitansi"></div>
+        <div id="preview" role="region" aria-label="Pratinjau Kuitansi"></div>
       </div>
     </section>
 
@@ -851,14 +870,18 @@
 
       const tpl = $("templateSelect").value;
       const no = "";
-      const dateText = "";
+      const amount = Number($("receiptAmount").value) || 0;
+      const dateValue = $("receiptDate").value;
+      const dateText = dateValue
+        ? new Date(`${dateValue}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
+        : "";
       const from = schoolName ? `Bendahara BOSP ${schoolName}` : "Bendahara BOSP ";
-      const words = terbilang(0);
+      const words = amount > 0 ? terbilang(amount) : "";
       const rec = "";
-      const purp = "";
+      const purp = $("receiptPurpose").value.trim();
 
       const dateLabel = dateText ? `${esc(dateText)}<br/>Diterima Oleh,` : "Diterima Oleh,";
-      const rpFieldHtml = renderRpContent(0);
+      const rpFieldHtml = amount > 0 ? renderRpContent(amount) : "";
       const purposeAttr = `data-purpose="${esc(purp)}"`;
       const sigs = `
         <div class="sig-grid-3">
@@ -873,31 +896,31 @@
           <div class="kv-label">No. Bukti</div><div class="kv-colon">:</div><div class="kv-val kv-val-no">${esc(no)}</div>
           <div class="kv-label">Telah diterima dari</div><div class="kv-colon">:</div><div class="kv-val">${esc(from)}</div>
           <div class="kv-label">Uang Sebanyak</div><div class="kv-colon">:</div><div class="kv-val" style="font-weight:700">${esc(words)}</div>
-          <div class="kv-label">Guna Membayar</div><div class="kv-colon">:</div><div class="kv-val kv-val-purpose" ${purposeAttr}></div>
+          <div class="kv-label">Guna Membayar</div><div class="kv-colon">:</div><div class="kv-val kv-val-purpose ${purp ? "" : "kv-val-purpose-empty"}" ${purposeAttr}></div>
         </div>
       `;
 
       let html = "";
       if (tpl === "ribbon") {
-        html = `<div class="paper-sheet tpl-ribbon"><div class="banner"><h2>KWITANSI PEMBAYARAN</h2></div>${kvRows}<div class="rp-pill"><span>${rpFieldHtml}</span></div>${sigs}</div>`;
+        html = `<div class="paper-sheet tpl-ribbon"><div class="banner"><h2>KUITANSI PEMBAYARAN</h2></div>${kvRows}<div class="rp-pill"><span>${rpFieldHtml}</span></div>${sigs}</div>`;
       } else if (tpl === "editorial") {
-        html = `<div class="paper-sheet tpl-editorial"><div class="sheet-head"><div><h2 class="sheet-title">KWITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="amount-card"><span class="amount-label">Jumlah Pembayaran</span><span class="amount-val" style="display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
+        html = `<div class="paper-sheet tpl-editorial"><div class="sheet-head"><div><h2 class="sheet-title">KUITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="amount-card"><span class="amount-label">Jumlah Pembayaran</span><span class="amount-val" style="display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
       } else if (tpl === "split") {
-        html = `<div class="paper-sheet tpl-split"><div class="spine" aria-hidden="true"></div><div class="content"><div class="sheet-head"><div><h2 class="sheet-title">KWITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="total-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Total</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div></div>`;
+        html = `<div class="paper-sheet tpl-split"><div class="spine" aria-hidden="true"></div><div class="content"><div class="sheet-head"><div><h2 class="sheet-title">KUITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="total-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Total</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div></div>`;
       } else if (tpl === "ledger") {
-        html = `<div class="paper-sheet tpl-ledger"><div class="sheet-head"><div><h2 class="sheet-title">KWITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div><div class="meta-card">${kvRows}<div class="amount-row"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Jumlah</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div></div>${sigs}</div>`;
+        html = `<div class="paper-sheet tpl-ledger"><div class="sheet-head"><div><h2 class="sheet-title">KUITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div><div class="meta-card">${kvRows}<div class="amount-row"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Jumlah</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div></div>${sigs}</div>`;
       } else if (tpl === "indigo") {
-        html = `<div class="paper-sheet tpl-indigo"><div class="sheet-head"><div><h2 class="sheet-title">KWITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Total Pembayaran</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
+        html = `<div class="paper-sheet tpl-indigo"><div class="sheet-head"><div><h2 class="sheet-title">KUITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Total Pembayaran</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
       } else if (tpl === "emerald") {
-        html = `<div class="paper-sheet tpl-emerald"><div class="pill-head"><span class="pill-title">KWITANSI PEMBAYARAN</span></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Jumlah</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
+        html = `<div class="paper-sheet tpl-emerald"><div class="pill-head"><span class="pill-title">KUITANSI PEMBAYARAN</span></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Jumlah</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
       } else if (tpl === "amber") {
-        html = `<div class="paper-sheet tpl-amber"><div class="sheet-head"><div><h2 class="sheet-title">KWITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Nominal</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
+        html = `<div class="paper-sheet tpl-amber"><div class="sheet-head"><div><h2 class="sheet-title">KUITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Nominal</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
       } else if (tpl === "mono") {
-        html = `<div class="paper-sheet tpl-mono"><div class="mono-bar"><span class="mono-title">KWITANSI PEMBAYARAN</span></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Jumlah</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
+        html = `<div class="paper-sheet tpl-mono"><div class="mono-bar"><span class="mono-title">KUITANSI PEMBAYARAN</span></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Jumlah</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
       } else if (tpl === "rose") {
-        html = `<div class="paper-sheet tpl-rose"><div class="sheet-head"><div><h2 class="sheet-title">KWITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Total</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
+        html = `<div class="paper-sheet tpl-rose"><div class="sheet-head"><div><h2 class="sheet-title">KUITANSI PEMBAYARAN</h2></div><div class="sheet-date"></div></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Total</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
       } else {
-        html = `<div class="paper-sheet tpl-sky"><div class="sky-head"><span class="sky-title">KWITANSI PEMBAYARAN</span></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Nominal</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
+        html = `<div class="paper-sheet tpl-sky"><div class="sky-head"><span class="sky-title">KUITANSI PEMBAYARAN</span></div>${kvRows}<div class="amount-box"><span style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase">Nominal</span><span style="font-size:18px;display:inline-flex;align-items:center;min-width:210px">${rpFieldHtml}</span></div>${sigs}</div>`;
       }
 
       $("preview").innerHTML = html;
@@ -919,7 +942,7 @@
     function openPrintableTab() {
       const sheetHtml = $("preview").innerHTML;
       const styles = Array.from(document.querySelectorAll("style")).map((s) => s.textContent).join("\n");
-      const docHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"/><meta name="viewport" content="width=210mm, initial-scale=1.0"/><title>Cetak Kwitansi BOSP</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>${styles}html,body{margin:0;padding:0;background:#fff;width:210mm}.paper-sheet{width:210mm!important;max-width:210mm!important;min-width:210mm!important;box-shadow:none!important;margin:0 auto!important;box-sizing:border-box!important}.print-bar{position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:99}.print-bar button{padding:8px 14px;border:0;border-radius:8px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer}@media print{@page{size:A4 portrait;margin:2mm 4mm 4mm 4mm}.print-bar{display:none!important}html,body{width:100%!important;padding:0!important}.paper-sheet{width:100%!important;max-width:100%!important;min-width:0!important;margin:0 auto!important}}</style></head><body><div class="print-bar"><button onclick="window.print()">Cetak / PDF</button></div>${sheetHtml}<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),250));<\/script></body></html>`;
+      const docHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"/><meta name="viewport" content="width=210mm, initial-scale=1.0"/><title>Cetak Kuitansi BOSP</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>${styles}html,body{margin:0;padding:0;background:#fff;width:210mm}.paper-sheet{width:210mm!important;max-width:210mm!important;min-width:210mm!important;box-shadow:none!important;margin:0 auto!important;box-sizing:border-box!important}.print-bar{position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:99}.print-bar button{padding:8px 14px;border:0;border-radius:8px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer}@media print{@page{size:A4 portrait;margin:2mm 4mm 4mm 4mm}.print-bar{display:none!important}html,body{width:100%!important;padding:0!important}.paper-sheet{width:100%!important;max-width:100%!important;min-width:0!important;margin:0 auto!important}}</style></head><body><div class="print-bar"><button onclick="window.print()">Cetak / PDF</button></div>${sheetHtml}<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),250));<\/script></body></html>`;
       try {
         const blob = new Blob([docHtml], { type: "text/html" });
         const url = URL.createObjectURL(blob);
@@ -1093,6 +1116,9 @@
     });
 
     $("templateSelect").addEventListener("change", renderPreview);
+    $("receiptAmount").addEventListener("input", renderPreview);
+    $("receiptPurpose").addEventListener("input", renderPreview);
+    $("receiptDate").addEventListener("input", renderPreview);
   </script>
 </body>
 </html>
