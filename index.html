@@ -70,14 +70,18 @@
       max-width: 100%;
     }
     .kv-val-purpose {
-      min-height: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
       align-self: start;
       white-space: pre-wrap;
     }
-    .kv-val-purpose-empty {
-      min-height: 0;
-      border-bottom: 0;
-      padding: 0;
+    .kv-purpose-line {
+      display: block;
+      width: 100%;
+      height: 20px;
+      border-bottom: 1.5px dotted #64748b;
+      flex: 0 0 20px;
     }
     .sig-date {
       font-size: 11px;
@@ -769,10 +773,10 @@
     function sigBlock(label, name, nip, showManualLine = false, nameAboveLine = false, textAboveLine = "") {
       return `
         <div class="sig-col">
+          ${textAboveLine ? `<div class="sig-date">${esc(textAboveLine)}</div>` : ""}
           ${showManualLine ? `<div class="sig-manual-line" aria-hidden="true"></div>` : ""}
           <div class="sig-role">${label}</div>
           <div class="sig-space"></div>
-          ${textAboveLine ? `<div class="sig-date">${esc(textAboveLine)}</div>` : ""}
           ${
             nameAboveLine
               ? `<div class="sig-name-above">${esc(name || "\u00A0")}</div><div class="sig-underline"></div>`
@@ -882,7 +886,7 @@
           <div class="kv-label">No. Bukti</div><div class="kv-colon">:</div><div class="kv-val kv-val-no">${esc(no)}</div>
           <div class="kv-label">Telah diterima dari</div><div class="kv-colon">:</div><div class="kv-val">${esc(from)}</div>
           <div class="kv-label">Uang Sebanyak</div><div class="kv-colon">:</div><div class="kv-val" style="font-weight:700">${esc(words)}</div>
-          <div class="kv-label">Guna Membayar</div><div class="kv-colon">:</div><div class="kv-val kv-val-purpose ${purp ? "" : "kv-val-purpose-empty"}">${esc(purp)}</div>
+          <div class="kv-label">Guna Membayar</div><div class="kv-colon">:</div><div class="kv-val kv-val-purpose">${esc(purp)}${purp ? '<span class="kv-purpose-line" aria-hidden="true"></span><span class="kv-purpose-line" aria-hidden="true"></span>' : ""}</div>
         </div>
       `;
 
